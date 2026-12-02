@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AtroClient, AtroError, toQueryString } from '../src/atropim.js';
-import { parseToolsets } from '../src/config.js';
+import { classify, parseGroups, Policy } from '../src/groups.js';
 import { compact, page } from '../src/format.js';
 
 test('toQueryString encodes nested arrays PHP-style', () => {
@@ -22,11 +22,45 @@ test('page reports next_offset only when more results exist', () => {
   assert.deepEqual(page(25, 5, 20), { total_count: 25, count: 5, offset: 20, has_more: false });
 });
 
-test('parseToolsets always includes read and rejects unknown names', () => {
-  assert.deepEqual([...parseToolsets(undefined)], ['read']);
-  assert.deepEqual([...parseToolsets('files')].sort(), ['files', 'read']);
-  assert.equal(parseToolsets('all').size, 4);
-  assert.throws(() => parseToolsets('admin'), /Unknown toolset/);
+test('parseGroups always includes catalog-read and rejects unknown names', () => {
+  assert.deepEqual([...parseGroups(undefined)], ['catalog-read']);
+  assert.deepEqual([...parseGroups('assets')].sort(), ['assets', 'catalog-read']);
+  assert.equal(parseGroups('all').size, 6);
+  assert.throws(() => parseGroups('review'), /Unknown tool group/);
+});
+
+test('classify keeps system and ACL-less entities out of the catalog', () => {
+  assert.equal(classify('Product', { acl: true }), 'catalog');
+  assert.equal(classify('MyCustomEntity', { acl: true }), 'catalog');
+  assert.equal(classify('Attribute', { acl: true }), 'reference');
+  assert.equal(classify('User', { acl: true }), 'system');
+  assert.equal(classify('AuthToken', { acl: false }), 'system');
+});
+
+test('policy grants operations per group', () => {
+  const product = { name: 'Product', cls: 'catalog' as const, hasAttributes: true };
+  const brand = { name: 'Brand', cls: 'catalog' as const, hasAttributes: false };
+  const file = { name: 'File', cls: 'catalog' as const, hasAttributes: false };
+  const user = { name: 'User', cls: 'system' as const, hasAttributes: false };
+
+  const read = new Policy(parseGroups('catalog-read'));
+  assert.ok(read.allows({ op: 'read', entity: product }));
+  assert.ok(!read.allows({ op: 'read', entity: user }));
+  assert.ok(!read.offers('update'));
+
+  const enrich = new Policy(parseGroups('product-enrichment'));
+  assert.ok(enrich.allows({ op: 'update', entity: product, fieldTypes: ['varchar'] }));
+  assert.ok(!enrich.allows({ op: 'update', entity: brand, fieldTypes: ['varchar'] }));
+  assert.ok(!enrich.allows({ op: 'create', entity: product }));
+
+  const assets = new Policy(parseGroups('assets'));
+  assert.ok(assets.allows({ op: 'update', entity: product, fieldTypes: ['file'] }));
+  assert.ok(!assets.allows({ op: 'update', entity: product, fieldTypes: ['file', 'varchar'] }));
+  assert.ok(assets.allows({ op: 'link', entity: product, target: file }));
+  assert.ok(!assets.allows({ op: 'link', entity: product, target: brand }));
+
+  assert.deepEqual(read.groupsAllowing({ op: 'delete', entity: product }), ['admin']);
+  assert.ok(new Policy(parseGroups('admin')).allows({ op: 'update', entity: user, fieldTypes: ['varchar'] }));
 });
 
 function fakeFetch(handler: (url: string, init: RequestInit) => Response) {

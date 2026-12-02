@@ -4,7 +4,8 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'INVALID_REQUEST'
   | 'UNAVAILABLE'
-  | 'TIMEOUT';
+  | 'TIMEOUT'
+  | 'TOOL_NOT_ALLOWED';
 
 export class AtroError extends Error {
   constructor(
@@ -149,7 +150,9 @@ export class AtroClient {
     if (res.status === 304) return undefined as T; // AtroCore: PATCH with no changes
     const text = await res.text();
     if (!res.ok) {
-      const reason = res.headers.get('X-Status-Reason') || text.slice(0, 500) || res.statusText;
+      // Headers arrive as latin1; AtroCore writes UTF-8 messages into X-Status-Reason.
+      const header = Buffer.from(res.headers.get('X-Status-Reason') ?? '', 'latin1').toString('utf8');
+      const reason = header || text.slice(0, 500) || res.statusText;
       throw new AtroError(statusToCode(res.status), `${method} ${path}: ${reason}`, res.status);
     }
     if (!text) return undefined as T;

@@ -1,5 +1,4 @@
-export const TOOLSETS = ['read', 'write', 'files', 'delete'] as const;
-export type Toolset = (typeof TOOLSETS)[number];
+import { parseGroups, type Group } from './groups.js';
 
 export interface Config {
   url: string;
@@ -8,22 +7,10 @@ export interface Config {
   username?: string;
   password?: string;
   timeoutMs: number;
-  toolsets: Set<Toolset>;
+  groups: Set<Group>;
   transport: 'stdio' | 'http';
   host: string;
   port: number;
-}
-
-export function parseToolsets(value: string | undefined): Set<Toolset> {
-  const names = (value ?? 'read').split(',').map((s) => s.trim()).filter(Boolean);
-  if (names.includes('all')) return new Set(TOOLSETS);
-  for (const name of names) {
-    if (!(TOOLSETS as readonly string[]).includes(name)) {
-      throw new Error(`Unknown toolset "${name}". Valid: ${TOOLSETS.join(', ')}, all`);
-    }
-  }
-  // Every toolset depends on "read": an agent must find a record before changing it.
-  return new Set<Toolset>(['read', ...(names as Toolset[])]);
 }
 
 function trimSlash(url: string): string {
@@ -47,7 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     username: env.ATROPIM_USERNAME || undefined,
     password: env.ATROPIM_PASSWORD || undefined,
     timeoutMs: Number(env.ATROPIM_TIMEOUT_MS) || 30_000,
-    toolsets: parseToolsets(env.ATROPIM_TOOLSETS),
+    groups: parseGroups(env.ATROPIM_TOOL_GROUPS),
     transport,
     host: env.MCP_HOST || '127.0.0.1',
     port: Number(env.MCP_PORT) || 3000,

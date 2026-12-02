@@ -6,35 +6,62 @@ applications. It lets AI agents search, read and update products, categories,
 files and any other entity through the AtroCore REST API, as the authenticated user.
 
 - Works with any entity, including custom ones, by reading the instance metadata.
-- Tools are grouped into toolsets. Only read tools are enabled by default.
+- Tools are organised into business tool groups. Only `catalog-read` is enabled by default.
 - Results are compacted for LLM context and carry `deepLink` URLs into the AtroPIM UI.
 - Runs over stdio or Streamable HTTP. Over HTTP, each caller uses their own AtroPIM token.
 
 Tested with AtroCore 2.3 and AtroPIM 1.16. Requires Node.js 20 or later.
 
+## Tool groups
+
+Enable groups with `ATROPIM_TOOL_GROUPS`, e.g. `product-enrichment,assets` or `all`.
+`catalog-read` is always included. An agent only sees the tools its groups can
+use, and each call is checked against the entity it touches. AtroPIM roles still
+apply on top.
+
+| Group | For | Grants |
+| --- | --- | --- |
+| `catalog-read` | Anyone answering catalog questions | Read catalog and reference entities |
+| `product-enrichment` | Content writers, enrichment agents | Edit fields and attribute values of products (and other entities with attributes); run record actions such as workflow transitions |
+| `assets` | DAM and creative teams | Upload and share files, edit files and folders, attach files to records, set file fields such as the main image |
+| `catalog-management` | Category and merchandising managers | Create, edit and link catalog records; run record actions |
+| `bulk-data` | Data stewards, integrations | Bulk upsert, mass update, background job status |
+| `admin` | Administrators | Everything, including deletion, the data model and system entities |
+
+Entities fall into three kinds, derived from the instance metadata:
+
+- **catalog**: business data, including custom entities: Product, Category, Brand, Channel, File, ...
+- **reference**: the data model: Attribute, Classification, Unit, Measure, ... Readable by all, writable by `admin`.
+- **system**: users, teams, roles, auth tokens, jobs, feeds, workflow definitions and other configuration. `admin` only.
+
+A call outside the enabled groups fails with `TOOL_NOT_ALLOWED` and names the groups that would allow it.
+
 ## Tools
 
-| Toolset | Tool | Description |
-| --- | --- | --- |
-| `read` | `list_entities` | Entity types visible to the user |
-| | `describe_entity` | Fields, types, enum options and relations of an entity |
-| | `search_records` | Keyword and filter search with paging |
-| | `global_search` | Search across all entities with global search enabled |
-| | `get_record` | One record, optionally with attribute values inlined |
-| | `list_related_records` | Records linked through a relation |
-| | `get_attribute_values` | Attribute values of a record, with attribute names |
-| `write` | `create_record` | Create a record |
-| | `update_record` | Update fields of a record |
-| | `upsert_records` | Create or update up to 100 records in one call |
-| | `set_attribute_values` | Create or update attribute values of a record |
-| | `link_records` / `unlink_records` | Add or remove relation links |
-| `files` | `upload_file_from_url` | Create a File from a URL |
-| | `share_file` | Create a public URL for a File |
-| `delete` | `delete_record` | Delete a record |
+| Tool | Groups |
+| --- | --- |
+| `list_entities`, `describe_entity`, `search_records`, `global_search`, `get_record`, `list_related_records`, `get_attribute_values` | catalog-read |
+| `update_record` | product-enrichment, assets (file fields, files, folders), catalog-management |
+| `set_attribute_values` | product-enrichment, catalog-management |
+| `list_record_actions`, `run_record_action` | product-enrichment, catalog-management |
+| `create_record` | catalog-management, assets (folders) |
+| `link_records`, `unlink_records` | catalog-management, assets (files only) |
+| `upload_file_from_url`, `share_file` | assets |
+| `upsert_records`, `mass_update_records`, `get_job` | bulk-data |
+| `delete_record` | admin |
 
-Select toolsets with `ATROPIM_TOOLSETS`, e.g. `read,write` or `all`. `read` is
-always included. Tool annotations (`readOnlyHint`, `destructiveHint`) are set so
-clients can ask for confirmation before changes.
+`admin` can use every tool on every entity. Tool annotations (`readOnlyHint`,
+`destructiveHint`) are set so clients can ask for confirmation before changes.
+
+### Record actions
+
+`list_record_actions` returns the actions AtroPIM offers on a record in its
+current state, and `run_record_action` runs one. These are AtroCore's
+configurable actions, so the agent gets whatever the instance defines, such as
+transitions from [atropim-workflow](https://github.com/sthalatech/atropim-workflow).
+AtroPIM validates every run. A blocked transition returns the reason, e.g.
+`Cannot move to Shortlisted. Fill in the NPD section — Owner.`. Actions that
+need an interactive dialog (email, preview, suggest value) are not listed.
 
 `search_records` and `list_related_records` return:
 
@@ -78,7 +105,7 @@ The server accepts either:
 | `ATROPIM_URL` | required | Base URL of the instance, e.g. `https://pim.example.com` |
 | `ATROPIM_TOKEN` | | Authorization token (see above) |
 | `ATROPIM_USERNAME`, `ATROPIM_PASSWORD` | | Credentials, used when no token is set |
-| `ATROPIM_TOOLSETS` | `read` | Comma-separated toolsets, or `all` |
+| `ATROPIM_TOOL_GROUPS` | `catalog-read` | Comma-separated tool groups, or `all` |
 | `ATROPIM_PUBLIC_URL` | `ATROPIM_URL` | Base URL for deep links, if users reach the UI on a different address |
 | `ATROPIM_TIMEOUT_MS` | `30000` | Per-request timeout |
 | `MCP_TRANSPORT` | `stdio` | `stdio` or `http` (same as `--http`) |
@@ -98,7 +125,7 @@ The server accepts either:
       "env": {
         "ATROPIM_URL": "https://pim.example.com",
         "ATROPIM_TOKEN": "…",
-        "ATROPIM_TOOLSETS": "read"
+        "ATROPIM_TOOL_GROUPS": "catalog-read"
       }
     }
   }
@@ -135,7 +162,8 @@ Failed calls return an MCP tool error whose text starts with a code:
 | Code | Meaning |
 | --- | --- |
 | `AUTH_FAILED` | Token missing, invalid or expired |
-| `FORBIDDEN` | The user's role does not allow the action |
+| `TOOL_NOT_ALLOWED` | No enabled tool group allows the action |
+| `FORBIDDEN` | The user's AtroPIM role does not allow the action |
 | `NOT_FOUND` | Unknown entity, relation or record |
 | `INVALID_REQUEST` | AtroPIM rejected the input; the message says why |
 | `UNAVAILABLE` | AtroPIM unreachable or returned a server error |
