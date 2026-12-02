@@ -1,0 +1,37 @@
+{
+  "fields": {
+    "name": "Name",
+    "clientId": "Client ID",
+    "hasSecret": "Has client secret",
+    "redirectUris": "Redirect URIs",
+    "scopes": "Allowed scopes",
+    "isActive": "Active",
+    "isDynamic": "Self-registered",
+    "description": "Description",
+    "connections": "Connections"
+  },
+  "links": {
+    "connections": "Connections"
+  },
+  "options": {
+    "scopes": {
+      "catalog-read": "Read catalog data",
+      "product-enrichment": "Edit products and attribute values, run record actions",
+      "assets": "Upload, organise and share files",
+      "catalog-management": "Create and organise catalog records",
+      "bulk-data": "Bulk create and update",
+      "admin": "Everything, including deletion and system entities"
+    }
+  },
+  "tooltips": {
+    "hasSecret": "Confidential clients (such as Hubzoid) authenticate with a client secret. Clients without one must use PKCE, which every client must use anyway.",
+    "redirectUris": "One URI per line. The redirect URI of a sign-in must match one of these exactly.",
+    "scopes": "Tool groups this client may request. Leave empty to allow all.",
+    "isDynamic": "Registered itself through dynamic client registration rather than by an administrator."
+  },
+  "labels": {
+    "New client secret": "New client secret",
+    "secretShownOnce": "Copy the secret now. It is stored hashed and cannot be shown again.",
+    "newSecretConfirm": "Create a new client secret? The current secret stops working immediately."
+  }
+}

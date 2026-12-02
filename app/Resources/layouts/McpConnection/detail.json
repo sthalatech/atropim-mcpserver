@@ -1,0 +1,45 @@
+[
+  {
+    "label": "Overview",
+    "rows": [
+      [
+        {
+          "name": "name"
+        },
+        {
+          "name": "type"
+        }
+      ],
+      [
+        {
+          "name": "user"
+        },
+        {
+          "name": "mcpClient"
+        }
+      ],
+      [
+        {
+          "name": "scopes"
+        },
+        {
+          "name": "tokenHint"
+        }
+      ],
+      [
+        {
+          "name": "expiresAt"
+        },
+        {
+          "name": "lastUsedAt"
+        }
+      ],
+      [
+        {
+          "name": "createdAt"
+        },
+        false
+      ]
+    ]
+  }
+]

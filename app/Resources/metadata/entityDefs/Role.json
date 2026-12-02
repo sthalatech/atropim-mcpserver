@@ -1,0 +1,9 @@
+{
+  "fields": {
+    "mcpMaxDays": {
+      "type": "int",
+      "min": 0,
+      "tooltip": true
+    }
+  }
+}

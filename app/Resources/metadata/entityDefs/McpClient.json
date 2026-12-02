@@ -1,0 +1,108 @@
+{
+  "fields": {
+    "name": {
+      "type": "varchar",
+      "required": true,
+      "trim": true
+    },
+    "clientId": {
+      "type": "varchar",
+      "readOnly": true,
+      "index": true
+    },
+    "secretHash": {
+      "type": "varchar",
+      "maxLength": 64,
+      "readOnly": true,
+      "layoutListDisabled": true,
+      "layoutDetailDisabled": true,
+      "massUpdateDisabled": true,
+      "filterDisabled": true,
+      "exportDisabled": true,
+      "importDisabled": true,
+      "emHidden": true,
+      "openApiDisabled": true
+    },
+    "hasSecret": {
+      "type": "bool",
+      "readOnly": true,
+      "tooltip": true
+    },
+    "redirectUris": {
+      "type": "text",
+      "required": true,
+      "tooltip": true
+    },
+    "scopes": {
+      "type": "multiEnum",
+      "options": [
+        "catalog-read",
+        "product-enrichment",
+        "assets",
+        "catalog-management",
+        "bulk-data",
+        "admin"
+      ],
+      "tooltip": true
+    },
+    "isActive": {
+      "type": "bool",
+      "default": true
+    },
+    "isDynamic": {
+      "type": "bool",
+      "readOnly": true,
+      "tooltip": true
+    },
+    "description": {
+      "type": "text"
+    },
+    "connections": {
+      "type": "linkMultiple",
+      "noLoad": true,
+      "layoutDetailDisabled": true,
+      "layoutListDisabled": true
+    },
+    "createdAt": {
+      "type": "datetime",
+      "readOnly": true
+    },
+    "modifiedAt": {
+      "type": "datetime",
+      "readOnly": true
+    },
+    "createdBy": {
+      "type": "link",
+      "readOnly": true,
+      "view": "views/fields/user"
+    },
+    "modifiedBy": {
+      "type": "link",
+      "readOnly": true,
+      "view": "views/fields/user"
+    }
+  },
+  "links": {
+    "connections": {
+      "type": "hasMany",
+      "entity": "McpConnection",
+      "foreign": "mcpClient"
+    },
+    "createdBy": {
+      "type": "belongsTo",
+      "entity": "User"
+    },
+    "modifiedBy": {
+      "type": "belongsTo",
+      "entity": "User"
+    }
+  },
+  "collection": {
+    "sortBy": "name",
+    "asc": true,
+    "textFilterFields": [
+      "name",
+      "clientId"
+    ]
+  }
+}

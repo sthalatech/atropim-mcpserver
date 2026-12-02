@@ -1,0 +1,764 @@
+[
+  {
+    "name": "list_entities",
+    "op": "read",
+    "title": "List entities",
+    "description": "List entity types the agent can read (Product, Category, Brand, File, ...).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "describe_entity",
+    "op": "read",
+    "title": "Describe entity",
+    "description": "Return the fields of an entity (type, required, enum options, link target) and its relations.\nCall before filtering, creating or updating records of an unfamiliar entity.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "search_records",
+    "op": "read",
+    "title": "Search records",
+    "description": "Search records of one entity by keyword and/or filters. Returns a page of compact records with deepLinks.\nUse get_record for full details.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "query": {
+          "type": "string",
+          "description": "Keywords matched (contains) against the entity text-search fields"
+        },
+        "where": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array",
+          "description": "AtroCore filter conditions, ANDed. Each item: {type, attribute, value}. Types: equals, notEquals, like (use % wildcards), in, notIn, isNull, isNotNull, greaterThan, lessThan, between, linkedWith, isTrue, isFalse, or, and. Example: [{\"type\":\"equals\",\"attribute\":\"status\",\"value\":\"ready\"}]. Add \"isAttribute\":true to filter by attribute ID."
+        },
+        "select": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Fields to return. Defaults to a compact set; see describe_entity."
+        },
+        "sortBy": {
+          "type": "string",
+          "description": "Field to sort by"
+        },
+        "asc": {
+          "type": "boolean",
+          "description": "Ascending sort (default false when sortBy is set)"
+        },
+        "limit": {
+          "default": 20,
+          "description": "Page size (1-100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Records to skip; use next_offset from the previous page",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "language": {
+          "type": "string",
+          "description": "Locale for multilingual fields, e.g. de_DE"
+        }
+      },
+      "required": [
+        "entity"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "global_search",
+    "op": "read",
+    "title": "Global search",
+    "description": "Search across all entities with global search enabled. Returns up to 20 {entity, id, name} matches.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "Search text (min 2 characters)",
+          "minLength": 2,
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_record",
+    "op": "read",
+    "title": "Get record",
+    "description": "Get one record with all fields. Set withAttributes to include attribute values as flat fields.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "select": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Fields to return. Defaults to a compact set; see describe_entity."
+        },
+        "withAttributes": {
+          "default": false,
+          "description": "Inline attribute values (entities with attributes only)",
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string",
+          "description": "Locale for multilingual fields, e.g. de_DE"
+        }
+      },
+      "required": [
+        "entity",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_related_records",
+    "op": "read",
+    "title": "List related records",
+    "description": "List records linked to a record through a relation, e.g. a Product's categories or files.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "relation": {
+          "description": "Relation name from describe_entity, e.g. categories",
+          "type": "string"
+        },
+        "where": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array",
+          "description": "AtroCore filter conditions, ANDed. Each item: {type, attribute, value}. Types: equals, notEquals, like (use % wildcards), in, notIn, isNull, isNotNull, greaterThan, lessThan, between, linkedWith, isTrue, isFalse, or, and. Example: [{\"type\":\"equals\",\"attribute\":\"status\",\"value\":\"ready\"}]. Add \"isAttribute\":true to filter by attribute ID."
+        },
+        "select": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Fields to return. Defaults to a compact set; see describe_entity."
+        },
+        "sortBy": {
+          "type": "string",
+          "description": "Field to sort by"
+        },
+        "asc": {
+          "type": "boolean",
+          "description": "Ascending sort (default false when sortBy is set)"
+        },
+        "limit": {
+          "default": 20,
+          "description": "Page size (1-100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Records to skip; use next_offset from the previous page",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entity",
+        "id",
+        "relation"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_attribute_values",
+    "op": "read",
+    "title": "Get attribute values",
+    "description": "Get the attribute values of a record (Product and other entities with attributes), with attribute names.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "language": {
+          "type": "string",
+          "description": "Locale for multilingual fields, e.g. de_DE"
+        }
+      },
+      "required": [
+        "entity",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "update_record",
+    "op": "update",
+    "title": "Update record",
+    "description": "Update fields of a record; only the given fields change. Multilingual values use suffixed fields,\ne.g. nameDeDe. Use set_attribute_values for attributes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "data": {
+          "additionalProperties": true,
+          "description": "Fields to change",
+          "type": "object"
+        }
+      },
+      "required": [
+        "entity",
+        "id",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_attribute_values",
+    "op": "attributes",
+    "title": "Set attribute values",
+    "description": "Create or update attribute values of a record. Unlisted attributes are untouched.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "values": {
+          "description": "Each item needs attributeId plus value (or valueId/valueIds for list attributes, valueUnitId for measures)",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "entity",
+        "id",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_record_actions",
+    "op": "action",
+    "title": "List record actions",
+    "description": "List the actions available on a record in its current state, such as workflow transitions configured\nin AtroPIM. Run one with run_record_action.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "run_record_action",
+    "op": "action",
+    "title": "Run record action",
+    "description": "Run an action from list_record_actions on a record. AtroPIM validates it; on failure the message names\nwhat is missing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "actionId": {
+          "description": "actionId from list_record_actions",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity",
+        "id",
+        "actionId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_record",
+    "op": "create",
+    "title": "Create record",
+    "description": "Create a record. data holds field values; links take <link>Id / <link>Ids, or an object such as\n{\"brand\":{\"name\":\"Acme\"}} to find-or-create the linked record.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "data": {
+          "additionalProperties": true,
+          "description": "Field values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "entity",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "link_records",
+    "op": "link",
+    "title": "Link records",
+    "description": "Link records to a record through a relation, e.g. add categories or files to a Product.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "relation": {
+          "description": "Relation name from describe_entity, e.g. categories",
+          "type": "string"
+        },
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "entity",
+        "id",
+        "relation",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unlink_records",
+    "op": "link",
+    "title": "Unlink records",
+    "description": "Remove links between a record and related records. The related records are not deleted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "relation": {
+          "description": "Relation name from describe_entity, e.g. categories",
+          "type": "string"
+        },
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "entity",
+        "id",
+        "relation",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "upload_file_from_url",
+    "op": "upload",
+    "title": "Upload file from URL",
+    "description": "Create a File by letting AtroPIM download it from a URL. Attach it to records with link_records.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "http(s) URL AtroPIM downloads the file from",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "name": {
+          "description": "File name including extension",
+          "minLength": 1,
+          "type": "string"
+        },
+        "folderId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "share_file",
+    "op": "share",
+    "title": "Share file",
+    "description": "Create a public URL for a File. Anyone with the URL can download it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "upsert_records",
+    "op": "bulk",
+    "title": "Upsert records",
+    "description": "Create or update many records. Existing records are matched by id, then unique fields. Up to 100 items run\nimmediately and return a status each (Created, Updated, NotModified, Failed); set background for up to 5000\nand track the returned jobId with get_job.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "description": "Each item: {\"entity\": \"Brand\", \"payload\": {...fields}}",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 5000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "background": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "mass_update_records",
+    "op": "bulk",
+    "title": "Mass update records",
+    "description": "Set the same field values on many records, selected by ids (runs now) or by a where filter (runs in the\nbackground; track the jobId with get_job). Check the filter with search_records first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "values": {
+          "additionalProperties": true,
+          "description": "Field values to apply",
+          "type": "object"
+        },
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "type": "array"
+        },
+        "where": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array",
+          "description": "AtroCore filter conditions, ANDed. Each item: {type, attribute, value}. Types: equals, notEquals, like (use % wildcards), in, notIn, isNull, isNotNull, greaterThan, lessThan, between, linkedWith, isTrue, isFalse, or, and. Example: [{\"type\":\"equals\",\"attribute\":\"status\",\"value\":\"ready\"}]. Add \"isAttribute\":true to filter by attribute ID."
+        }
+      },
+      "required": [
+        "entity",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_job",
+    "op": "job",
+    "title": "Get job",
+    "description": "Get the status of a background job started by upsert_records or mass_update_records.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_record",
+    "op": "delete",
+    "title": "Delete record",
+    "description": "Delete a record. It moves to the AtroPIM recycle bin and can be restored there.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Entity type, e.g. Product, Category, Brand, File. Use list_entities to discover.",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Record ID",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "system": {
+    "itemList": [
+      "__APPEND__",
+      {
+        "url": "#Admin/moduleSettings/id=mcp:views_settings_edit",
+        "label": "mcpSettings",
+        "description": "mcpSettings",
+        "icon": "ph ph-robot"
+      }
+    ]
+  },
+  "tools": {
+    "itemList": [
+      "__APPEND__",
+      {
+        "url": "#McpClient",
+        "label": "mcpClients",
+        "description": "mcpClients",
+        "icon": "ph ph-plugs-connected"
+      },
+      {
+        "url": "#McpConnection",
+        "label": "mcpConnections",
+        "description": "mcpConnections",
+        "icon": "ph ph-key"
+      }
+    ]
+  }
+}

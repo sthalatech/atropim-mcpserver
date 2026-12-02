@@ -1,0 +1,14 @@
+{
+  "fields": {
+    "mcpDefaultMaxDays": "Default max connection days",
+    "mcpAdminNoExpiry": "Admins may connect without expiry",
+    "mcpDynamicClients": "Allow apps to register themselves",
+    "mcpPublicUrl": "Public URL"
+  },
+  "tooltips": {
+    "mcpDefaultMaxDays": "Longest a user may keep an AI app connected, unless one of their roles sets Max MCP connection days.",
+    "mcpAdminNoExpiry": "Lets administrators create connections and tokens that never expire.",
+    "mcpDynamicClients": "Lets MCP clients such as Claude Desktop or Cursor register through OAuth dynamic client registration, so users can connect them without an administrator creating a client first. Users still sign in and approve each app.",
+    "mcpPublicUrl": "Address users reach AtroPIM at, e.g. https://pim.example.com. Leave empty to use the site URL or the request address."
+  }
+}

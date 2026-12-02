@@ -1,46 +1,125 @@
 # AtroPIM MCP Server
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server for
-[AtroPIM](https://www.atropim.com) and other [AtroCore](https://github.com/atrocore/atrocore)
-applications. It lets AI agents search, read and update products, categories,
-files and any other entity through the AtroCore REST API, as the authenticated user.
+An [AtroCore](https://github.com/atrocore/atrocore) module that turns an
+[AtroPIM](https://www.atropim.com) instance into a
+[Model Context Protocol](https://modelcontextprotocol.io) server. AI apps such as
+Claude, ChatGPT, Cursor or your own agents connect to `https://<your-atropim>/api/mcp`,
+sign in with their AtroPIM account, and can then search, read and update products,
+categories, files and any other entity, with that person's permissions.
 
+- Nothing to host: the server runs inside AtroPIM. Sign-in is AtroPIM's own login.
+- OAuth 2.1 with PKCE, discovery metadata and refresh-token rotation, so MCP clients connect with just the URL.
+- Scopes limit what each app may do. People pick them when they connect an app, and AtroPIM roles still apply.
+- Connections last as long as the user's role allows (90 days by default) and can be revoked any time.
 - Works with any entity, including custom ones, by reading the instance metadata.
-- Tools are organised into business tool groups. Only `catalog-read` is enabled by default.
 - Results are compacted for LLM context and carry `deepLink` URLs into the AtroPIM UI.
-- Runs over stdio, or Streamable HTTP with OAuth 2.1 so every person signs in as themselves.
 
-Tested with AtroCore 2.3 and AtroPIM 1.16. Requires Python 3.11 or later.
+Tested with AtroCore 2.3 and AtroPIM 1.16.
 
-## Tool groups
+## Installing
 
-Enable groups with `ATROPIM_TOOL_GROUPS`, e.g. `product-enrichment,assets` or `all`.
-`catalog-read` is always included. An agent only sees the tools its groups can
-use, and each call is checked against the entity it touches. AtroPIM roles still
-apply on top.
+Add the module to the AtroPIM `composer.json` and update:
 
-| Group | For | Grants |
+```sh
+php composer.phar require sthalatech/atropim-mcpserver
+```
+
+Or, from a checkout, add a path repository:
+
+```json
+"repositories": [
+  { "type": "path", "url": "/opt/addons/atropim-mcpserver", "options": { "symlink": true } }
+]
+```
+
+The install creates the `mcp_client` and `mcp_connection` tables and the `mcpMaxDays`
+field on roles. AtroPIM must be reachable over https for OAuth clients. If the public
+address differs from what AtroPIM sees (reverse proxy without `X-Forwarded-*` headers),
+set **Public URL** under Administration → MCP Server.
+
+## Connecting an app
+
+**Apps that support MCP sign-in** (Claude, ChatGPT, Cursor, VS Code, MCP Inspector, ...):
+add a remote MCP server with the address `https://<your-atropim>/api/mcp`. The app opens
+AtroPIM, you log in if needed, choose what the app may do and for how long, and return
+to the app.
+
+The app needs an MCP client registered in AtroPIM (Administration → MCP Clients) with
+its redirect URI, unless an administrator allows apps to register themselves
+(Administration → MCP Server → *Allow apps to register themselves*). Many desktop
+clients rely on self-registration; self-registered apps carry a warning on the consent
+page.
+
+**Other apps**: create a personal token in the user menu → *MCP connections* and send it as
+`Authorization: Bearer <token>` to the same address. It is shown once.
+
+Everyone manages their connections under user menu → *MCP connections*. Administrators
+see all of them under Administration → MCP Connections. Disconnecting ends the app's
+access at once.
+
+### Registering a client
+
+Administration → MCP Clients → Create: give the name, the exact redirect URIs (one per
+line) and the scopes the app may ask for. Save, then press **New client secret** for a
+confidential client; leave it without a secret for a public client (PKCE only).
+
+| Endpoint | URL |
+| --- | --- |
+| MCP | `{site}/api/mcp` |
+| Protected resource metadata | `{site}/api/mcp/.well-known/oauth-protected-resource` |
+| Authorization server metadata | `{site}/api/mcp/.well-known/oauth-authorization-server` (also `openid-configuration`) |
+| Authorize | `{site}/api/mcp/authorize` |
+| Token | `{site}/api/mcp/token` (`client_secret_basic`, `client_secret_post` or `none` with PKCE) |
+| Revoke | `{site}/api/mcp/revoke` |
+| Register (when enabled) | `{site}/api/mcp/register` |
+
+The issuer is `{site}/api/mcp`. Unauthenticated MCP requests get `401` with a
+`WWW-Authenticate: Bearer resource_metadata="…", scope="catalog-read"` header, which is
+how clients discover the rest. Standard MCP clients therefore ask for read access only;
+the consent page offers every scope the client is allowed, and the person ticks the ones
+the app needs. A client may also request more scopes itself. Discovery, token, revoke and
+register endpoints allow cross-origin requests for browser-based clients. Access tokens last one hour; refresh tokens rotate on every use and stop
+working when the connection expires or is revoked.
+
+### Connection lifetime
+
+| Who | Longest connection |
+| --- | --- |
+| Administrators | Unlimited, while *Admins may connect without expiry* is on |
+| Users with roles that set *MCP max connection days* | The longest of those roles (0 = unlimited) |
+| Everyone else | *Default max connection days* (90) |
+
+The person connecting picks any lifetime up to that. Each connection runs on its own
+AtroPIM auth token, named `MCP: <connection>`, which is removed when the connection ends.
+
+## Scopes
+
+An app only sees the tools its scopes can use, and each call is checked against the
+entity it touches. AtroPIM roles still apply on top. `catalog-read` is always included.
+
+| Scope | For | Grants |
 | --- | --- | --- |
 | `catalog-read` | Anyone answering catalog questions | Read catalog and reference entities |
 | `product-enrichment` | Content writers, enrichment agents | Edit fields and attribute values of products (and other entities with attributes); run record actions such as workflow transitions |
 | `assets` | DAM and creative teams | Upload and share files, edit files and folders, attach files to records, set file fields such as the main image |
 | `catalog-management` | Category and merchandising managers | Create, edit and link catalog records; run record actions |
 | `bulk-data` | Data stewards, integrations | Bulk upsert, mass update, background job status |
-| `admin` | Administrators | Everything, including deletion, the data model and system entities |
+| `admin` | Administrators | Everything, including deletion, the data model and system entities. Only administrators can grant it. |
 
 Entities fall into three kinds, derived from the instance metadata:
 
 - **catalog**: business data, including custom entities: Product, Category, Brand, Channel, File, ...
 - **reference**: the data model: Attribute, Classification, Unit, Measure, ... Readable by all, writable by `admin`.
-- **system**: users, teams, roles, auth tokens, jobs, feeds, workflow definitions and other configuration. `admin` only.
+- **system**: users, teams, roles, jobs, feeds, workflow definitions and other configuration. `admin` only.
 
-Sessions and stored credentials (`AuthToken`, `AuthLogRecord`, `Connection`) are refused for every group, `admin` included.
+Sessions and credentials (`AuthToken`, `AuthLogRecord`, `Connection`, `McpClient`,
+`McpConnection`) are refused for every scope, `admin` included.
 
-A call outside the enabled groups fails with `TOOL_NOT_ALLOWED` and names the groups that would allow it.
+A call outside the granted scopes fails with `TOOL_NOT_ALLOWED` and names the scopes that would allow it.
 
 ## Tools
 
-| Tool | Groups |
+| Tool | Scopes |
 | --- | --- |
 | `list_entities`, `describe_entity`, `search_records`, `global_search`, `get_record`, `list_related_records`, `get_attribute_values` | catalog-read |
 | `update_record` | product-enrichment, assets (file fields, files, folders), catalog-management |
@@ -86,122 +165,6 @@ Filters use AtroCore's `where` syntax, e.g.
 [Advanced data querying](https://help.atrocore.com/developer-guide/understanding-atrocore/select-manager)
 for all operators.
 
-## Running it
-
-### stdio (Claude Desktop, Claude Code, Cursor, VS Code)
-
-For one person on their own machine. Every call runs as the configured AtroPIM user.
-
-```json
-{
-  "mcpServers": {
-    "atropim": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/sthalatech/atropim-mcpserver", "atropim-mcp-server"],
-      "env": {
-        "ATROPIM_URL": "https://pim.example.com",
-        "ATROPIM_TOKEN": "…",
-        "ATROPIM_TOOL_GROUPS": "catalog-read"
-      }
-    }
-  }
-}
-```
-
-Claude Code:
-
-```sh
-claude mcp add atropim -e ATROPIM_URL=https://pim.example.com -e ATROPIM_TOKEN=… \
-  -- uvx --from git+https://github.com/sthalatech/atropim-mcpserver atropim-mcp-server
-```
-
-Get a token with
-`curl -u 'user:password' -H 'Authorization-Token-Only: true' https://pim.example.com/api/userSession`,
-or set `ATROPIM_USERNAME` and `ATROPIM_PASSWORD` and the server logs in and renews the session itself.
-
-### Shared server with OAuth
-
-For agents and apps used by many people, such as a team chat assistant. Each person
-signs in with their AtroPIM username and password on the server's sign-in page, and
-every tool call runs as them with their AtroPIM roles.
-
-AtroCore has no OAuth of its own, so the server is the OAuth 2.1 authorization server:
-
-- Authorization code flow with PKCE (S256), resource indicators (RFC 8707), and the
-  metadata documents clients use for discovery (RFC 8414, RFC 9728).
-- The password goes to AtroPIM once to open a session and is never stored.
-- Issued tokens are that AtroPIM session encrypted with AES-256-GCM. The server keeps
-  no token store, and AtroPIM stays in charge: deactivate a user or end their session
-  there and the client is asked to sign in again within a minute.
-- Access tokens last 1 hour, refresh tokens 30 days. The AtroPIM session is opened
-  with a matching 30-day idle time.
-- Revocation (RFC 7009) ends the AtroPIM session.
-- Failed sign-ins are throttled per user, per IP and overall, so a guesser cannot
-  trigger AtroPIM's per-IP lockout for everyone signing in through the server.
-
-Clients are registered in a JSON file; dynamic registration is off.
-
-```json
-[
-  {
-    "client_id": "team-assistant",
-    "client_name": "Team Assistant",
-    "client_secret": "env:TEAM_ASSISTANT_SECRET",
-    "redirect_uris": ["https://assistant.example.com/oauth/callback"],
-    "groups": ["catalog-read", "product-enrichment"]
-  }
-]
-```
-
-`client_secret` is at least 32 characters, given directly or as `env:NAME`. Clients
-authenticate with HTTP Basic (`client_secret_basic`) unless
-`token_endpoint_auth_method` says `client_secret_post`. `groups` optionally narrows
-the server's tool groups for that client.
-
-```sh
-docker build -t atropim-mcp-server .
-docker run -p 3000:3000 \
-  -e ATROPIM_URL=https://pim.example.com \
-  -e ATROPIM_TOOL_GROUPS=all \
-  -e MCP_BASE_URL=https://mcp.pim.example.com \
-  -e MCP_CLIENTS_FILE=/config/clients.json \
-  -e MCP_TOKEN_KEY="$(openssl rand -base64 48)" \
-  -e MCP_TRUSTED_PROXIES=10.0.0.5 \
-  -e TEAM_ASSISTANT_SECRET=… \
-  -v ./clients.json:/config/clients.json:ro \
-  atropim-mcp-server
-```
-
-Point clients at `https://mcp.pim.example.com/mcp`. Put the server behind a TLS
-reverse proxy and list the proxy in `MCP_TRUSTED_PROXIES` so throttling sees real
-client IPs. Keep `MCP_TOKEN_KEY` stable: changing it signs everyone out. Keep
-AtroPIM's `authTokenPreventConcurrent` off, or signing in here ends the person's
-browser session. Sign-ins, failures and revocations are logged as JSON lines.
-
-Without `MCP_BASE_URL`, `--http` serves the configured identity to anyone who can
-reach the port; use that only on localhost.
-
-`GET /healthz` returns `ok`.
-
-## Configuration
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `ATROPIM_URL` | required | Base URL of the instance, e.g. `https://pim.example.com` |
-| `ATROPIM_PUBLIC_URL` | `ATROPIM_URL` | Base URL for deep links, if users reach the UI on a different address |
-| `ATROPIM_TOKEN` | | Authorization token, for stdio or single-user HTTP |
-| `ATROPIM_USERNAME`, `ATROPIM_PASSWORD` | | Credentials, used when no token is set |
-| `ATROPIM_TOOL_GROUPS` | `catalog-read` | Comma-separated tool groups, or `all` |
-| `ATROPIM_TIMEOUT` | `30` | Per-request timeout in seconds |
-| `MCP_TRANSPORT` | `stdio` | `stdio` or `http` (same as `--http`) |
-| `MCP_HOST` | `127.0.0.1` | HTTP bind address (`0.0.0.0` in the Docker image) |
-| `MCP_PORT` | `3000` | HTTP port |
-| `MCP_BASE_URL` | | Public https URL of this server; turns on OAuth |
-| `MCP_CLIENTS_FILE` | | OAuth clients file |
-| `MCP_TOKEN_KEY` | | Secret of at least 32 characters for sealing tokens |
-| `MCP_TRUSTED_PROXIES` | `127.0.0.1` | Proxy addresses whose `X-Forwarded-For` is trusted |
-
-With OAuth on, `ATROPIM_TOKEN`, `ATROPIM_USERNAME` and `ATROPIM_PASSWORD` must be unset.
 
 ## Errors
 
@@ -209,25 +172,33 @@ Failed calls return an MCP tool error whose text starts with a code:
 
 | Code | Meaning |
 | --- | --- |
-| `AUTH_FAILED` | AtroPIM token or credentials invalid or expired |
-| `TOOL_NOT_ALLOWED` | No enabled tool group allows the action |
+| `TOOL_NOT_ALLOWED` | No granted scope allows the action |
 | `FORBIDDEN` | The user's AtroPIM role does not allow the action |
 | `NOT_FOUND` | Unknown entity, relation or record |
-| `INVALID_REQUEST` | AtroPIM rejected the input; the message says why |
-| `UNAVAILABLE` | AtroPIM unreachable or returned a server error |
-| `TIMEOUT` | No response within `ATROPIM_TIMEOUT` |
+| `INVALID_REQUEST` | Bad arguments, or AtroPIM rejected the input; the message says why |
+| `AUTH_FAILED` | The session behind the connection is no longer valid |
+| `UNAVAILABLE` | AtroPIM failed to complete the call; details are in the AtroPIM log |
 
 ## Development
 
+Tools are defined in `app/Resources/mcp/tools.json` and implemented in `app/Core/Tools.php`.
+Each tool call runs as in-process AtroCore API requests under the connection's user, so
+ACL, validation and hooks behave exactly as in the UI.
+
+Live smoke test against an instance with the module installed (creates and removes its own
+connections and a test brand):
+
 ```sh
-uv sync
-uv run pytest
-uv run ruff check
-ATROPIM_URL=… ATROPIM_TOKEN=… npx @modelcontextprotocol/inspector uv run atropim-mcp-server
+ATROPIM_URL=http://localhost:8000 ATROPIM_AUTH='admin:<session token>' python3 tests/smoke.py
 ```
 
-Issues and pull requests are welcome. Please include tests for behaviour changes.
+After changing metadata, run `php console.php clear cache`; after adding entity fields,
+check `php console.php sql diff --show` reports no changes. Do not run `composer update`
+under `timeout` or similar wrappers: AtroCore's post-update step reuses the parent
+process binary to call `console.php`, and translation refresh then silently fails.
+
+Issues and pull requests are welcome.
 
 ## License
 
-[MIT](LICENSE)
+[GPL-3.0](LICENSE.txt), like AtroCore.

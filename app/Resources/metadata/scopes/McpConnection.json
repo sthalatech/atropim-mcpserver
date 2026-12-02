@@ -1,0 +1,22 @@
+{
+  "entity": true,
+  "layouts": true,
+  "tab": false,
+  "acl": true,
+  "customizable": false,
+  "importable": false,
+  "notifications": false,
+  "streamDisabled": true,
+  "type": "Base",
+  "module": "Mcp",
+  "object": true,
+  "hasOwner": false,
+  "hasAssignedUser": false,
+  "hasTeam": false,
+  "bookmarkDisabled": true,
+  "actionDisabled": true,
+  "matchingDisabled": true,
+  "selectionDisabled": true,
+  "openApiHidden": true,
+  "disableMassRelation": true
+}

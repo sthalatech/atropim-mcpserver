@@ -1,0 +1,23 @@
+[
+  {
+    "label": "MCP server",
+    "rows": [
+      [
+        {
+          "name": "mcpDefaultMaxDays"
+        },
+        {
+          "name": "mcpAdminNoExpiry"
+        }
+      ],
+      [
+        {
+          "name": "mcpDynamicClients"
+        },
+        {
+          "name": "mcpPublicUrl"
+        }
+      ]
+    ]
+  }
+]

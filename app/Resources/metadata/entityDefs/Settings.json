@@ -1,0 +1,24 @@
+{
+  "fields": {
+    "mcpDefaultMaxDays": {
+      "type": "int",
+      "min": 1,
+      "default": 90,
+      "tooltip": true
+    },
+    "mcpAdminNoExpiry": {
+      "type": "bool",
+      "default": true,
+      "tooltip": true
+    },
+    "mcpDynamicClients": {
+      "type": "bool",
+      "default": false,
+      "tooltip": true
+    },
+    "mcpPublicUrl": {
+      "type": "url",
+      "tooltip": true
+    }
+  }
+}

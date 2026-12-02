@@ -1,0 +1,33 @@
+{
+  "fields": {
+    "name": "Name",
+    "type": "Type",
+    "user": "User",
+    "mcpClient": "Client",
+    "scopes": "Scopes",
+    "expiresAt": "Expires",
+    "lastUsedAt": "Last used",
+    "tokenHint": "Token ends with"
+  },
+  "links": {
+    "user": "User",
+    "mcpClient": "Client"
+  },
+  "options": {
+    "type": {
+      "oauth": "App sign-in",
+      "personal": "Personal token"
+    },
+    "scopes": {
+      "catalog-read": "Read catalog data",
+      "product-enrichment": "Edit products and attribute values, run record actions",
+      "assets": "Upload, organise and share files",
+      "catalog-management": "Create and organise catalog records",
+      "bulk-data": "Bulk create and update",
+      "admin": "Everything, including deletion and system entities"
+    }
+  },
+  "tooltips": {
+    "expiresAt": "Empty means the connection does not expire."
+  }
+}

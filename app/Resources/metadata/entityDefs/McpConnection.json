@@ -1,0 +1,176 @@
+{
+  "fields": {
+    "name": {
+      "type": "varchar",
+      "required": true,
+      "trim": true
+    },
+    "type": {
+      "type": "enum",
+      "options": [
+        "oauth",
+        "personal"
+      ],
+      "default": "oauth",
+      "readOnly": true
+    },
+    "user": {
+      "type": "link",
+      "readOnly": true,
+      "view": "views/fields/user"
+    },
+    "mcpClient": {
+      "type": "link",
+      "readOnly": true
+    },
+    "scopes": {
+      "type": "multiEnum",
+      "options": [
+        "catalog-read",
+        "product-enrichment",
+        "assets",
+        "catalog-management",
+        "bulk-data",
+        "admin"
+      ],
+      "readOnly": true
+    },
+    "expiresAt": {
+      "type": "datetime",
+      "readOnly": true,
+      "tooltip": true
+    },
+    "lastUsedAt": {
+      "type": "datetime",
+      "readOnly": true
+    },
+    "tokenHint": {
+      "type": "varchar",
+      "maxLength": 16,
+      "readOnly": true
+    },
+    "authTokenId": {
+      "type": "varchar",
+      "maxLength": 36,
+      "readOnly": true,
+      "layoutListDisabled": true,
+      "layoutDetailDisabled": true,
+      "massUpdateDisabled": true,
+      "filterDisabled": true,
+      "exportDisabled": true,
+      "importDisabled": true,
+      "emHidden": true,
+      "openApiDisabled": true
+    },
+    "accessHash": {
+      "type": "varchar",
+      "maxLength": 64,
+      "index": true,
+      "readOnly": true,
+      "layoutListDisabled": true,
+      "layoutDetailDisabled": true,
+      "massUpdateDisabled": true,
+      "filterDisabled": true,
+      "exportDisabled": true,
+      "importDisabled": true,
+      "emHidden": true,
+      "openApiDisabled": true
+    },
+    "accessExpiresAt": {
+      "type": "datetime",
+      "readOnly": true,
+      "layoutListDisabled": true,
+      "layoutDetailDisabled": true,
+      "massUpdateDisabled": true,
+      "filterDisabled": true,
+      "exportDisabled": true,
+      "importDisabled": true,
+      "emHidden": true,
+      "openApiDisabled": true
+    },
+    "refreshHash": {
+      "type": "varchar",
+      "maxLength": 64,
+      "index": true,
+      "readOnly": true,
+      "layoutListDisabled": true,
+      "layoutDetailDisabled": true,
+      "massUpdateDisabled": true,
+      "filterDisabled": true,
+      "exportDisabled": true,
+      "importDisabled": true,
+      "emHidden": true,
+      "openApiDisabled": true
+    },
+    "codeHash": {
+      "type": "varchar",
+      "maxLength": 64,
+      "index": true,
+      "readOnly": true,
+      "layoutListDisabled": true,
+      "layoutDetailDisabled": true,
+      "massUpdateDisabled": true,
+      "filterDisabled": true,
+      "exportDisabled": true,
+      "importDisabled": true,
+      "emHidden": true,
+      "openApiDisabled": true
+    },
+    "codeData": {
+      "type": "text",
+      "readOnly": true,
+      "layoutListDisabled": true,
+      "layoutDetailDisabled": true,
+      "massUpdateDisabled": true,
+      "filterDisabled": true,
+      "exportDisabled": true,
+      "importDisabled": true,
+      "emHidden": true,
+      "openApiDisabled": true
+    },
+    "createdAt": {
+      "type": "datetime",
+      "readOnly": true
+    },
+    "modifiedAt": {
+      "type": "datetime",
+      "readOnly": true
+    },
+    "createdBy": {
+      "type": "link",
+      "readOnly": true,
+      "view": "views/fields/user"
+    },
+    "modifiedBy": {
+      "type": "link",
+      "readOnly": true,
+      "view": "views/fields/user"
+    }
+  },
+  "links": {
+    "user": {
+      "type": "belongsTo",
+      "entity": "User"
+    },
+    "mcpClient": {
+      "type": "belongsTo",
+      "entity": "McpClient",
+      "foreign": "connections"
+    },
+    "createdBy": {
+      "type": "belongsTo",
+      "entity": "User"
+    },
+    "modifiedBy": {
+      "type": "belongsTo",
+      "entity": "User"
+    }
+  },
+  "collection": {
+    "sortBy": "createdAt",
+    "asc": false,
+    "textFilterFields": [
+      "name"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "style": "default",
+    "label": "Details",
+    "rows": [
+      [
+        {
+          "name": "name"
+        },
+        false
+      ],
+      [
+        {
+          "name": "assignmentPermission"
+        },
+        {
+          "name": "styleControlPermission"
+        }
+      ],
+      [
+        {
+          "name": "dataPrivacyPermission"
+        },
+        false
+      ]
+    ]
+  },
+  {
+    "style": "default",
+    "label": "MCP access",
+    "rows": [
+      [
+        {
+          "name": "mcpMaxDays"
+        },
+        false
+      ]
+    ]
+  }
+]

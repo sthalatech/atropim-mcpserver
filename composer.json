@@ -1,0 +1,32 @@
+{
+    "name": "sthalatech/atropim-mcpserver",
+    "description": "MCP server for AtroPIM: lets AI agents work with catalog data as the signed-in user, with OAuth 2.1 sign-in, scoped tool groups and expiring connections.",
+    "type": "library",
+    "license": "GPL-3.0-only",
+    "homepage": "https://github.com/sthalatech/atropim-mcpserver",
+    "minimum-stability": "stable",
+    "require": {
+        "php": ">=8.4",
+        "atrocore/core": ">=2.3.6"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/atrocore/atrocore"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Mcp\\": "app/"
+        }
+    },
+    "extra": {
+        "atroId": "Mcp",
+        "name": {
+            "default": "MCP Server"
+        },
+        "description": {
+            "default": "Model Context Protocol server: AI agents read and edit catalog data as the signed-in user, limited by OAuth scopes and AtroPIM roles."
+        }
+    }
+}

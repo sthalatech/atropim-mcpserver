@@ -1,0 +1,8 @@
+{
+  "fields": {
+    "mcpMaxDays": "Max MCP connection days"
+  },
+  "tooltips": {
+    "mcpMaxDays": "Longest a member of this role may keep an AI app connected or a personal MCP token valid. 0 allows connections that never expire. A user with several roles gets the longest. Empty uses the default from MCP Server settings."
+  }
+}

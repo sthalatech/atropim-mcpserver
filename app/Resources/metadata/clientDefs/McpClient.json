@@ -1,0 +1,18 @@
+{
+  "controller": "controllers/record",
+  "iconClass": "plugs-connected",
+  "views": {
+    "detail": "mcp:views/mcp-client/detail"
+  },
+  "relationshipPanels": {
+    "connections": {
+      "create": false,
+      "select": false,
+      "actions": {
+        "unlinkRelated": {
+          "disabled": true
+        }
+      }
+    }
+  }
+}

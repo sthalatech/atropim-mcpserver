@@ -1,0 +1,15 @@
+{
+  "scopeNames": {
+    "McpClient": "MCP Client",
+    "McpConnection": "MCP Connection",
+    "Mcp": "MCP"
+  },
+  "scopeNamesPlural": {
+    "McpClient": "MCP Clients",
+    "McpConnection": "MCP Connections",
+    "Mcp": "MCP"
+  },
+  "labels": {
+    "MCP connections": "MCP connections"
+  }
+}

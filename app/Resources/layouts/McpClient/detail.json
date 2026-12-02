@@ -1,0 +1,43 @@
+[
+  {
+    "label": "Overview",
+    "rows": [
+      [
+        {
+          "name": "name"
+        },
+        {
+          "name": "isActive"
+        }
+      ],
+      [
+        {
+          "name": "clientId"
+        },
+        {
+          "name": "hasSecret"
+        }
+      ],
+      [
+        {
+          "name": "redirectUris",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "scopes"
+        },
+        {
+          "name": "isDynamic"
+        }
+      ],
+      [
+        {
+          "name": "description",
+          "fullWidth": true
+        }
+      ]
+    ]
+  }
+]

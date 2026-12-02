@@ -1,0 +1,23 @@
+[
+  {
+    "name": "name"
+  },
+  {
+    "name": "user"
+  },
+  {
+    "name": "type"
+  },
+  {
+    "name": "mcpClient"
+  },
+  {
+    "name": "scopes"
+  },
+  {
+    "name": "expiresAt"
+  },
+  {
+    "name": "lastUsedAt"
+  }
+]

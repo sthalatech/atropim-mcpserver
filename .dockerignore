@@ -1,6 +1,0 @@
-.venv
-.git
-.github
-tests
-dist
-**/__pycache__
