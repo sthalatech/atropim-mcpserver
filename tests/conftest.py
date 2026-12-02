@@ -10,6 +10,8 @@ METADATA = {
         "Product": {"entity": True, "object": True, "acl": True, "hasAttribute": True},
         "Category": {"entity": True, "object": True, "acl": True},
         "AuthToken": {"entity": True, "acl": False},
+        "Connection": {"entity": True, "object": True, "acl": True},
+        "User": {"entity": True, "object": True, "acl": True},
     },
     "entityDefs": {
         "Product": {
@@ -27,6 +29,8 @@ METADATA = {
         },
         "Category": {"fields": {"id": {"type": "varchar"}, "name": {"type": "varchar"}}},
         "AuthToken": {"fields": {"id": {"type": "varchar"}, "token": {"type": "varchar"}}},
+        "Connection": {"fields": {"id": {"type": "varchar"}, "oauthToken": {"type": "varchar"}}},
+        "User": {"fields": {"id": {"type": "varchar"}, "userName": {"type": "varchar"}}},
     },
 }
 

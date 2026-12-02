@@ -53,6 +53,14 @@ SYSTEM = frozenset({
     "WorkflowTransition", "WorkflowTransitionRule",
 })
 
+# Sessions and stored credentials. Refused for every group, admin included: an agent never needs them,
+# and AtroCore returns some secrets (OAuth tokens of Connection) in plain text fields.
+SECRET = frozenset({"AuthLogRecord", "AuthToken", "Connection"})
+
+
+def is_secret(e: EntityInfo | None) -> bool:
+    return e is not None and e.name in SECRET
+
 
 def classify(name: str, scope: dict) -> EntityClass:
     if scope.get("acl") is not True or name in SYSTEM:
@@ -138,6 +146,8 @@ class Request:
 
 
 def _allows(grants: Iterable[Grant], req: Request) -> bool:
+    if is_secret(req.entity) or is_secret(req.target):
+        return False
     matching = [
         g for g in grants
         if g.op in (req.op, "*")

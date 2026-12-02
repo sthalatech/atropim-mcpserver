@@ -68,8 +68,8 @@ async def test_errors_come_back_as_tool_errors_with_a_code(atropim):
 
 async def test_system_entities_are_hidden_from_catalog_read(atropim):
     async with Client(server_for(atropim())) as c:
-        err, text = await call(c, "search_records", {"entity": "AuthToken"})
-        assert err and text.startswith("TOOL_NOT_ALLOWED: read on AuthToken is not enabled. Tool groups that allow it: admin")
+        err, text = await call(c, "search_records", {"entity": "User"})
+        assert err and text.startswith("TOOL_NOT_ALLOWED: read on User is not enabled. Tool groups that allow it: admin")
         names = [e["name"] for e in json.loads((await call(c, "list_entities"))[1])]
     assert names == ["Category", "Product"]
 
@@ -111,3 +111,12 @@ async def test_upsert_reports_status_per_item(atropim):
     async with Client(server_for(fake, "bulk-data")) as c:
         out = json.loads((await call(c, "upsert_records", {"items": [{"entity": "Category", "payload": {"name": "A"}}]}))[1])
     assert out == [{"status": "Created", "id": "c1", "deepLink": "https://pim.example/#Category/view/c1"}]
+
+
+async def test_credential_entities_are_refused_even_for_admin(atropim):
+    async with Client(server_for(atropim(), "all")) as c:
+        for entity in ("AuthToken", "Connection"):
+            err, text = await call(c, "search_records", {"entity": entity})
+            assert err and text == f"TOOL_NOT_ALLOWED: {entity} holds sessions or credentials and is not available here."
+        names = [e["name"] for e in json.loads((await call(c, "list_entities"))[1])]
+    assert "Connection" not in names and "AuthToken" not in names

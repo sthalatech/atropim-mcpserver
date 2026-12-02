@@ -34,6 +34,8 @@ Entities fall into three kinds, derived from the instance metadata:
 - **reference**: the data model: Attribute, Classification, Unit, Measure, ... Readable by all, writable by `admin`.
 - **system**: users, teams, roles, auth tokens, jobs, feeds, workflow definitions and other configuration. `admin` only.
 
+Sessions and stored credentials (`AuthToken`, `AuthLogRecord`, `Connection`) are refused for every group, `admin` included.
+
 A call outside the enabled groups fails with `TOOL_NOT_ALLOWED` and names the groups that would allow it.
 
 ## Tools

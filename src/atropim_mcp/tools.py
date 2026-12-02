@@ -13,7 +13,7 @@ from pydantic import Field
 
 from .atropim import AtroClient, AtroError
 from .format import compact, list_link, page, record_link
-from .groups import EntityInfo, Op, Policy, Request, classify
+from .groups import EntityInfo, Op, Policy, Request, classify, is_secret
 
 Rec = dict[str, Any]
 
@@ -99,6 +99,9 @@ async def guard(s: Session, op: Op, name: str, *, data: Rec | None = None, targe
     target_info = (await resolve(s, target))[0] if target else None
     types = tuple(field_type(defs, k) for k in data) if data else ()
     req = Request(op, info, target_info, types)
+    for e in (info, target_info):
+        if is_secret(e):
+            raise AtroError("TOOL_NOT_ALLOWED", f"{e.name} holds sessions or credentials and is not available here.")
     if not s.policy.allows(req):
         groups = s.policy.groups_allowing(req)
         what = f"{op} {name} -> {target}" if target else f"{op} on {name}"
