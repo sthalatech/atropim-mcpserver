@@ -8,9 +8,9 @@ files and any other entity through the AtroCore REST API, as the authenticated u
 - Works with any entity, including custom ones, by reading the instance metadata.
 - Tools are organised into business tool groups. Only `catalog-read` is enabled by default.
 - Results are compacted for LLM context and carry `deepLink` URLs into the AtroPIM UI.
-- Runs over stdio or Streamable HTTP. Over HTTP, each caller uses their own AtroPIM token.
+- Runs over stdio, or Streamable HTTP with OAuth 2.1 so every person signs in as themselves.
 
-Tested with AtroCore 2.3 and AtroPIM 1.16. Requires Node.js 20 or later.
+Tested with AtroCore 2.3 and AtroPIM 1.16. Requires Python 3.11 or later.
 
 ## Tool groups
 
@@ -84,44 +84,18 @@ Filters use AtroCore's `where` syntax, e.g.
 [Advanced data querying](https://help.atrocore.com/developer-guide/understanding-atrocore/select-manager)
 for all operators.
 
-## Authentication
-
-Create a dedicated AtroPIM user with a role that grants only what the agent
-needs. Every call runs with that user's permissions.
-
-The server accepts either:
-
-- `ATROPIM_TOKEN`: an AtroCore `Authorization-Token` value. Get one with
-  ```sh
-  curl -u 'user:password' -H 'Authorization-Token-Only: true' https://pim.example.com/api/userSession
-  ```
-- `ATROPIM_USERNAME` and `ATROPIM_PASSWORD`: the server logs in and renews the
-  session when it expires.
-
-## Configuration
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `ATROPIM_URL` | required | Base URL of the instance, e.g. `https://pim.example.com` |
-| `ATROPIM_TOKEN` | | Authorization token (see above) |
-| `ATROPIM_USERNAME`, `ATROPIM_PASSWORD` | | Credentials, used when no token is set |
-| `ATROPIM_TOOL_GROUPS` | `catalog-read` | Comma-separated tool groups, or `all` |
-| `ATROPIM_PUBLIC_URL` | `ATROPIM_URL` | Base URL for deep links, if users reach the UI on a different address |
-| `ATROPIM_TIMEOUT_MS` | `30000` | Per-request timeout |
-| `MCP_TRANSPORT` | `stdio` | `stdio` or `http` (same as `--http`) |
-| `MCP_HOST` | `127.0.0.1` | HTTP bind address |
-| `MCP_PORT` | `3000` | HTTP port |
-
-## Usage
+## Running it
 
 ### stdio (Claude Desktop, Claude Code, Cursor, VS Code)
+
+For one person on their own machine. Every call runs as the configured AtroPIM user.
 
 ```json
 {
   "mcpServers": {
     "atropim": {
-      "command": "npx",
-      "args": ["-y", "github:sthalatech/atropim-mcpserver"],
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/sthalatech/atropim-mcpserver", "atropim-mcp-server"],
       "env": {
         "ATROPIM_URL": "https://pim.example.com",
         "ATROPIM_TOKEN": "…",
@@ -136,24 +110,96 @@ Claude Code:
 
 ```sh
 claude mcp add atropim -e ATROPIM_URL=https://pim.example.com -e ATROPIM_TOKEN=… \
-  -- npx -y github:sthalatech/atropim-mcpserver
+  -- uvx --from git+https://github.com/sthalatech/atropim-mcpserver atropim-mcp-server
 ```
 
-### Streamable HTTP
+Get a token with
+`curl -u 'user:password' -H 'Authorization-Token-Only: true' https://pim.example.com/api/userSession`,
+or set `ATROPIM_USERNAME` and `ATROPIM_PASSWORD` and the server logs in and renews the session itself.
+
+### Shared server with OAuth
+
+For agents and apps used by many people, such as a team chat assistant. Each person
+signs in with their AtroPIM username and password on the server's sign-in page, and
+every tool call runs as them with their AtroPIM roles.
+
+AtroCore has no OAuth of its own, so the server is the OAuth 2.1 authorization server:
+
+- Authorization code flow with PKCE (S256), resource indicators (RFC 8707), and the
+  metadata documents clients use for discovery (RFC 8414, RFC 9728).
+- The password goes to AtroPIM once to open a session and is never stored.
+- Issued tokens are that AtroPIM session encrypted with AES-256-GCM. The server keeps
+  no token store, and AtroPIM stays in charge: deactivate a user or end their session
+  there and the client is asked to sign in again within a minute.
+- Access tokens last 1 hour, refresh tokens 30 days. The AtroPIM session is opened
+  with a matching 30-day idle time.
+- Revocation (RFC 7009) ends the AtroPIM session.
+- Failed sign-ins are throttled per user, per IP and overall, so a guesser cannot
+  trigger AtroPIM's per-IP lockout for everyone signing in through the server.
+
+Clients are registered in a JSON file; dynamic registration is off.
+
+```json
+[
+  {
+    "client_id": "team-assistant",
+    "client_name": "Team Assistant",
+    "client_secret": "env:TEAM_ASSISTANT_SECRET",
+    "redirect_uris": ["https://assistant.example.com/oauth/callback"],
+    "groups": ["catalog-read", "product-enrichment"]
+  }
+]
+```
+
+`client_secret` is at least 32 characters, given directly or as `env:NAME`. Clients
+authenticate with HTTP Basic (`client_secret_basic`) unless
+`token_endpoint_auth_method` says `client_secret_post`. `groups` optionally narrows
+the server's tool groups for that client.
 
 ```sh
-ATROPIM_URL=https://pim.example.com npx -y github:sthalatech/atropim-mcpserver --http
-# or
 docker build -t atropim-mcp-server .
-docker run -p 3000:3000 -e ATROPIM_URL=https://pim.example.com atropim-mcp-server
+docker run -p 3000:3000 \
+  -e ATROPIM_URL=https://pim.example.com \
+  -e ATROPIM_TOOL_GROUPS=all \
+  -e MCP_BASE_URL=https://mcp.pim.example.com \
+  -e MCP_CLIENTS_FILE=/config/clients.json \
+  -e MCP_TOKEN_KEY="$(openssl rand -base64 48)" \
+  -e MCP_TRUSTED_PROXIES=10.0.0.5 \
+  -e TEAM_ASSISTANT_SECRET=… \
+  -v ./clients.json:/config/clients.json:ro \
+  atropim-mcp-server
 ```
 
-The endpoint is `http://host:3000/mcp`; `GET /healthz` returns `ok`. Clients send
-their own AtroPIM token as `Authorization: Bearer <token>`, so two users of one
-server see only what their AtroPIM roles allow. If `ATROPIM_TOKEN` or credentials
-are also set, requests without a bearer token run as that identity; leave them
-unset on shared deployments. The server does not terminate TLS; put it behind a
-reverse proxy when it is not on localhost.
+Point clients at `https://mcp.pim.example.com/mcp`. Put the server behind a TLS
+reverse proxy and list the proxy in `MCP_TRUSTED_PROXIES` so throttling sees real
+client IPs. Keep `MCP_TOKEN_KEY` stable: changing it signs everyone out. Keep
+AtroPIM's `authTokenPreventConcurrent` off, or signing in here ends the person's
+browser session. Sign-ins, failures and revocations are logged as JSON lines.
+
+Without `MCP_BASE_URL`, `--http` serves the configured identity to anyone who can
+reach the port; use that only on localhost.
+
+`GET /healthz` returns `ok`.
+
+## Configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ATROPIM_URL` | required | Base URL of the instance, e.g. `https://pim.example.com` |
+| `ATROPIM_PUBLIC_URL` | `ATROPIM_URL` | Base URL for deep links, if users reach the UI on a different address |
+| `ATROPIM_TOKEN` | | Authorization token, for stdio or single-user HTTP |
+| `ATROPIM_USERNAME`, `ATROPIM_PASSWORD` | | Credentials, used when no token is set |
+| `ATROPIM_TOOL_GROUPS` | `catalog-read` | Comma-separated tool groups, or `all` |
+| `ATROPIM_TIMEOUT` | `30` | Per-request timeout in seconds |
+| `MCP_TRANSPORT` | `stdio` | `stdio` or `http` (same as `--http`) |
+| `MCP_HOST` | `127.0.0.1` | HTTP bind address (`0.0.0.0` in the Docker image) |
+| `MCP_PORT` | `3000` | HTTP port |
+| `MCP_BASE_URL` | | Public https URL of this server; turns on OAuth |
+| `MCP_CLIENTS_FILE` | | OAuth clients file |
+| `MCP_TOKEN_KEY` | | Secret of at least 32 characters for sealing tokens |
+| `MCP_TRUSTED_PROXIES` | `127.0.0.1` | Proxy addresses whose `X-Forwarded-For` is trusted |
+
+With OAuth on, `ATROPIM_TOKEN`, `ATROPIM_USERNAME` and `ATROPIM_PASSWORD` must be unset.
 
 ## Errors
 
@@ -161,21 +207,21 @@ Failed calls return an MCP tool error whose text starts with a code:
 
 | Code | Meaning |
 | --- | --- |
-| `AUTH_FAILED` | Token missing, invalid or expired |
+| `AUTH_FAILED` | AtroPIM token or credentials invalid or expired |
 | `TOOL_NOT_ALLOWED` | No enabled tool group allows the action |
 | `FORBIDDEN` | The user's AtroPIM role does not allow the action |
 | `NOT_FOUND` | Unknown entity, relation or record |
 | `INVALID_REQUEST` | AtroPIM rejected the input; the message says why |
 | `UNAVAILABLE` | AtroPIM unreachable or returned a server error |
-| `TIMEOUT` | No response within `ATROPIM_TIMEOUT_MS` |
+| `TIMEOUT` | No response within `ATROPIM_TIMEOUT` |
 
 ## Development
 
 ```sh
-npm install
-npm test            # type-check and run unit tests
-npm run build       # compile to dist/
-ATROPIM_URL=… ATROPIM_TOKEN=… npx @modelcontextprotocol/inspector node dist/index.js
+uv sync
+uv run pytest
+uv run ruff check
+ATROPIM_URL=… ATROPIM_TOKEN=… npx @modelcontextprotocol/inspector uv run atropim-mcp-server
 ```
 
 Issues and pull requests are welcome. Please include tests for behaviour changes.

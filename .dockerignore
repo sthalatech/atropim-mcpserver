@@ -1,4 +1,6 @@
-node_modules
-dist
-build
+.venv
 .git
+.github
+tests
+dist
+**/__pycache__

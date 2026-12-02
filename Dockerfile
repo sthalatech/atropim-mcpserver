@@ -1,15 +1,10 @@
-FROM node:22-alpine AS build
+FROM python:3.12-slim
 WORKDIR /app
-COPY package*.json tsconfig*.json ./
+COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN npm ci && npm prune --omit=dev
-
-FROM node:22-alpine
-WORKDIR /app
-ENV NODE_ENV=production MCP_TRANSPORT=http MCP_HOST=0.0.0.0 MCP_PORT=3000
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY package.json ./
-USER node
+RUN pip install --no-cache-dir . && useradd --system --uid 10001 mcp
+USER mcp
+ENV MCP_TRANSPORT=http MCP_HOST=0.0.0.0 MCP_PORT=3000
 EXPOSE 3000
-CMD ["node", "dist/index.js"]
+HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/healthz')"
+ENTRYPOINT ["atropim-mcp-server"]
