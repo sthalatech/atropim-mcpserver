@@ -35,7 +35,7 @@ Or, from a checkout, add a path repository:
 The install creates the `mcp_client` and `mcp_connection` tables and the `mcpMaxDays`
 field on roles. AtroPIM must be reachable over https for OAuth clients. If the public
 address differs from what AtroPIM sees (reverse proxy without `X-Forwarded-*` headers),
-set **Public URL** under Administration → MCP Server → Settings.
+set **Public URL** under Administration → MCP Server → MCP Server Settings.
 
 ## Connecting an app
 
@@ -46,7 +46,7 @@ to the app.
 
 The app needs an MCP client registered in AtroPIM (Administration → MCP Server → MCP Clients) with
 its redirect URI, unless an administrator allows apps to register themselves
-(Administration → MCP Server → Settings → *Allow apps to register themselves*). Many desktop
+(Administration → MCP Server → MCP Server Settings → *Allow apps to register themselves*). Many desktop
 clients rely on self-registration; self-registered apps carry a warning on the consent
 page.
 
