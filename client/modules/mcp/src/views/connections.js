@@ -13,6 +13,9 @@ Espo.define('mcp:views/connections', ['view', 'mcp:views/util'], function (Dep, 
         },
 
         setup: function () {
+            if (this.options.embedded) {
+                this._template = '<div class="mcp-connections"></div>';
+            }
             this.data = null;
             this.newToken = null;
             this.wait(true);
@@ -37,7 +40,7 @@ Espo.define('mcp:views/connections', ['view', 'mcp:views/util'], function (Dep, 
                 this.$el.find('.mcp-connections').html('<p>MCP connections could not be loaded.</p>');
                 return;
             }
-            let html = '<h3>MCP connections</h3>'
+            let html = (this.options.embedded ? '' : '<h3>MCP connections</h3>')
                 + '<p>AI apps you connected to AtroPIM, and personal tokens for apps that cannot sign in themselves. '
                 + 'Every app works with your permissions, limited to the scopes you granted it.</p>'
                 + '<p>MCP server address: <code>' + esc(d.endpoint) + '</code> '
@@ -104,7 +107,9 @@ Espo.define('mcp:views/connections', ['view', 'mcp:views/util'], function (Dep, 
         },
 
         updatePageTitle: function () {
-            this.setPageTitle('MCP connections');
+            if (!this.options.embedded) {
+                this.setPageTitle('MCP connections');
+            }
         }
     });
 });

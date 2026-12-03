@@ -36,7 +36,7 @@ Espo.define('mcp:views/consent', ['view', 'mcp:views/util'], function (Dep, Util
             }
             html += '<p>' + name + ' will work in AtroPIM as <b>' + Util.esc(i.userName) + '</b>, '
                 + 'limited to what you allow below and to your own permissions. '
-                + 'You can disconnect it at any time under <a href="#Mcp">MCP connections</a> in your user menu.</p>'
+                + 'You can disconnect it at any time under <a href="#UserProfile">MCP connections</a> on your profile.</p>'
                 + '<h4 style="margin-top:20px">It may</h4>' + Util.scopeCheckboxes(this, i.grantable, i.requested)
                 + '<h4 style="margin-top:20px">Keep it connected for</h4>' + Util.daySelect(i.maxDays)
                 + '<p class="text-muted" style="margin-top:8px">After that, the app has to be connected again.</p>'

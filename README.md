@@ -35,7 +35,7 @@ Or, from a checkout, add a path repository:
 The install creates the `mcp_client` and `mcp_connection` tables and the `mcpMaxDays`
 field on roles. AtroPIM must be reachable over https for OAuth clients. If the public
 address differs from what AtroPIM sees (reverse proxy without `X-Forwarded-*` headers),
-set **Public URL** under Administration → MCP Server.
+set **Public URL** under Administration → MCP Server → Settings.
 
 ## Connecting an app
 
@@ -44,22 +44,24 @@ add a remote MCP server with the address `https://<your-atropim>/api/mcp`. The a
 AtroPIM, you log in if needed, choose what the app may do and for how long, and return
 to the app.
 
-The app needs an MCP client registered in AtroPIM (Administration → MCP Clients) with
+The app needs an MCP client registered in AtroPIM (Administration → MCP Server → MCP Clients) with
 its redirect URI, unless an administrator allows apps to register themselves
-(Administration → MCP Server → *Allow apps to register themselves*). Many desktop
+(Administration → MCP Server → Settings → *Allow apps to register themselves*). Many desktop
 clients rely on self-registration; self-registered apps carry a warning on the consent
 page.
 
-**Other apps**: create a personal token in the user menu → *MCP connections* and send it as
+**Other apps**: create a personal token on your profile (user menu → your name → *MCP connections* tab) and send it as
 `Authorization: Bearer <token>` to the same address. It is shown once.
 
-Everyone manages their connections under user menu → *MCP connections*. Administrators
-see all of them under Administration → MCP Connections. Disconnecting ends the app's
+Everyone manages their own connections on their profile, in the *MCP connections* tab. Administrators
+see and revoke everyone's under Administration → MCP Server → MCP Connections. Only administrators
+can open MCP connection and client records; other users reach only their own connections, through
+the profile tab. Disconnecting ends the app's
 access at once.
 
 ### Registering a client
 
-Administration → MCP Clients → Create: give the name, the exact redirect URIs (one per
+Administration → MCP Server → MCP Clients → Create: give the name, the exact redirect URIs (one per
 line) and the scopes the app may ask for. Save, then press **New client secret** for a
 confidential client; leave it without a secret for a public client (PKCE only).
 

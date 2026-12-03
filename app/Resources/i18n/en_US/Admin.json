@@ -1,6 +1,6 @@
 {
   "labels": {
-    "mcpSettings": "MCP Server",
+    "mcpSettings": "Settings",
     "mcpClients": "MCP Clients",
     "mcpConnections": "MCP Connections",
     "mcp": "MCP Server"
@@ -8,6 +8,6 @@
   "descriptions": {
     "mcpSettings": "Connection lifetimes and client registration for the MCP server.",
     "mcpClients": "Apps allowed to connect to the MCP server, such as Hubzoid.",
-    "mcpConnections": "AI apps connected and personal MCP tokens, for every user."
+    "mcpConnections": "Every user's connected AI apps and personal MCP tokens. Revoke any of them here."
   }
 }

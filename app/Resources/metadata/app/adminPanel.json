@@ -1,18 +1,14 @@
 {
-  "system": {
+  "mcp": {
+    "label": "mcp",
+    "order": 15,
     "itemList": [
-      "__APPEND__",
       {
-        "url": "#Admin/moduleSettings/id=mcp:views_settings_edit",
-        "label": "mcpSettings",
-        "description": "mcpSettings",
-        "icon": "ph ph-robot"
-      }
-    ]
-  },
-  "tools": {
-    "itemList": [
-      "__APPEND__",
+        "url": "#McpConnection",
+        "label": "mcpConnections",
+        "description": "mcpConnections",
+        "icon": "ph ph-key"
+      },
       {
         "url": "#McpClient",
         "label": "mcpClients",
@@ -20,10 +16,10 @@
         "icon": "ph ph-plugs-connected"
       },
       {
-        "url": "#McpConnection",
-        "label": "mcpConnections",
-        "description": "mcpConnections",
-        "icon": "ph ph-key"
+        "url": "#Admin/moduleSettings/id=mcp:views_settings_edit",
+        "label": "mcpSettings",
+        "description": "mcpSettings",
+        "icon": "ph ph-robot"
       }
     ]
   }

@@ -1,0 +1,14 @@
+{
+  "bottomPanels": {
+    "detail": [
+      "__APPEND__",
+      {
+        "name": "mcpConnections",
+        "label": "mcpConnections",
+        "view": "mcp:views/user-profile/panels/mcp-connections",
+        "canClose": false,
+        "notRefreshable": true
+      }
+    ]
+  }
+}
