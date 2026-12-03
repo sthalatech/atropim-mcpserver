@@ -10,6 +10,7 @@
     "Mcp": "MCP"
   },
   "labels": {
-    "MCP connections": "MCP connections"
+    "MCP connections": "MCP connections",
+    "mcpConnections": "MCP connections"
   }
 }
